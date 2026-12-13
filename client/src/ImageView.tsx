@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { fetchImage, postComment } from "./api";
 import { HeartBurst } from "./HeartBurst";
 import type { BeanComment, BeanImage, BeanImageDetail } from "./types";
+import { useModal } from "./useModal";
 import { useTapGestures } from "./useTapGestures";
 
 const COMMENT_MAX_LENGTH = 1000;
@@ -37,18 +38,7 @@ export function ImageView({ id, patch, onClose, onLikeChange, onCommented }: Pro
     return () => controller.abort();
   }, [id]);
 
-  // Close on Escape, keep the page behind from scrolling, start focus inside.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    closeButton.current?.focus();
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = previousOverflow;
-    };
-  }, [onClose]);
+  useModal(onClose, closeButton);
 
   const image = state.status === "ready" ? { ...state.image, ...patch } : null;
 

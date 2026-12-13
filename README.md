@@ -7,6 +7,7 @@ Requires Node 24+ (`nvm use` picks up `.nvmrc`).
 
 ```bash
 npm install
+cp server/.env.example server/.env   # then set ADMIN_TOKEN in it
 npm run db:seed  # optional: fill the local database with placeholder images
 npm run dev      # starts API (port 3000) and client (http://localhost:5173) with hot reload
 ```
@@ -42,6 +43,8 @@ anonymous browser), `comments`, `users`, and `visitors` (anonymous browsers).
 | --- | --- | --- |
 | `DATABASE_URL` | production | Postgres connection string. Unset in dev: embedded Postgres is used. |
 | `COOKIE_SECRET` | production (required) | Signs the anonymous visitor cookie that limits likes to one per browser. Any long random string. Unset in dev: a random key per run (visitors reset on restart). |
+| `ADMIN_TOKEN` | both | Password for `/admin` (at least 24 characters). Unset: admin is disabled. In dev, put it in `server/.env`. |
+| `UPLOADS_DIR` | optional | Where uploaded files are stored. Default `server/.data/uploads`. |
 | `PORT` | production | Port to listen on; set by most hosts. |
 | `API_PORT` | development | API port, default 3000. |
 
@@ -53,6 +56,14 @@ anonymous browser), `comments`, `users`, and `visitors` (anonymous browsers).
 - **Comments:** shown immediately, up to 1,000 characters, at most 5 per
   minute per visitor. Admins can hide them (`comments.hidden`).
 
+- **Uploads:** anyone can upload (header button). Files are checked by their
+  contents (JPEG/PNG/WebP, at least 300 px, not animated, max 10 MB, 10 per hour
+  per browser), then re-encoded with sharp to WebP: metadata including GPS is
+  removed, rotation applied, max 2048 px plus a 600 px square thumbnail. Uploads
+  start as `pending` and are invisible until approved.
+- **Review queue:** `/admin` (password = `ADMIN_TOKEN`, kept for the browser
+  tab only). Approve publishes immediately; reject deletes the files and keeps
+  a record with the reason. Ten wrong passwords lock an IP out for 15 minutes.
 - **Privacy:** `/privacy` explains what is stored. Set the contact address in
   `client/src/site.ts` before launch, and update the page whenever the site
   starts storing something new (uploads, accounts, analytics). Adding cookie-based
@@ -69,6 +80,10 @@ server/              Express + TypeScript API
   src/app.ts         app setup and routes
   src/index.ts       entry point (API_PORT in dev, PORT in production)
   src/actor.ts       anonymous visitor cookie
+  src/admin.ts       admin password check
+  src/uploads.ts     uploads and the review queue
+  src/imageProcessing.ts  validation and re-encoding (sharp)
+  src/storage.ts     file storage (local disk; R2 later)
   src/images.ts      image, like and comment queries
   src/db/schema.ts   database tables
   src/db/index.ts    database connection and migrations
@@ -79,5 +94,7 @@ client/              React + Vite frontend
   src/App.tsx        front page; shared like/comment state
   src/ImageGrid.tsx  responsive image grid (ImageTile: tap / double-tap)
   src/ImageView.tsx  image overlay with likes and comments
+  src/UploadDialog.tsx  upload form
+  src/AdminPage.tsx  review queue
   src/api.ts         API calls
 ```
