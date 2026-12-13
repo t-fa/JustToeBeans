@@ -13,10 +13,12 @@
     "db:seed": "tsx src/db/seed.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "^3.1189.0",
     "@electric-sql/pglite": "^0.6.3",
     "cookie-parser": "^1.4.7",
     "drizzle-orm": "^0.45.4",
     "express": "^5.3.0",
+    "helmet": "^9.0.0",
     "multer": "^2.5.0",
     "pg": "^8.23.1",
     "sharp": "^0.35.6"
