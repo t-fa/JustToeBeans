@@ -7,19 +7,23 @@ Requires Node 20+ (`nvm use` picks up `.nvmrc`).
 
 ```bash
 npm install
-npm run dev      # starts the server with hot reload at http://localhost:3000
+npm run dev      # starts API (port 3000) and client (http://localhost:5173) with hot reload
 ```
 
 Other scripts (run from the repo root):
 
-- `npm run build` – compile the server to `server/dist`
+- `npm run build` – compile the server and build the client
 - `npm start` – run the compiled server
-- `npm run typecheck` – type-check without emitting
+- `npm run typecheck` – type-check both workspaces
 
 ## Project layout
 
 ```
-server/        Express + TypeScript API
-  src/app.ts   app setup and routes
-  src/index.ts entry point (starts the HTTP server)
+server/          Express + TypeScript API
+  src/app.ts     app setup and routes
+  src/index.ts   entry point (API_PORT in dev, PORT in production)
+  sample-images/ placeholder images until uploads exist
+client/          React + Vite frontend
+  src/App.tsx    front page (fetches /api/images)
+  src/ImageGrid.tsx responsive image grid
 ```

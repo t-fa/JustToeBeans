@@ -1,0 +1,105 @@
+:root {
+  --bg: #fff8f5;
+  --fg: #3b2a2a;
+  --muted: #8a7070;
+  --accent: #e8798f;
+  --tile-bg: #f3e4e0;
+  --radius: 12px;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color: var(--fg);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+.site-header {
+  padding: 1.5rem 1rem 1rem;
+  text-align: center;
+}
+
+.site-header h1 {
+  margin: 0;
+  font-size: clamp(1.6rem, 5vw, 2.4rem);
+  color: var(--accent);
+}
+
+.tagline {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+}
+
+main {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 0 0.5rem 2rem;
+}
+
+.status {
+  text-align: center;
+  color: var(--muted);
+}
+
+.status.error {
+  color: #b3261e;
+}
+
+/* Responsive grid: 2 columns on small phones, more as the screen widens. */
+.image-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(2, 1fr);
+}
+
+@media (min-width: 600px) {
+  .image-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.75rem;
+  }
+}
+
+@media (min-width: 900px) {
+  .image-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@media (min-width: 1200px) {
+  .image-grid {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+
+.tile {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--tile-bg);
+}
+
+.tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tile-meta {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.85rem;
+  color: #fff;
+  background: linear-gradient(transparent, rgb(0 0 0 / 0.45));
+}

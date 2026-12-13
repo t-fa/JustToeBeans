@@ -1,16 +1,26 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import express from "express";
+import { sampleImages } from "./sampleImages.js";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+// Works from both src/ (tsx in dev) and dist/ (compiled): both sit one level
+// below server/.
+const sampleImagesDir = path.resolve(here, "../sample-images");
 
 export function createApp() {
   const app = express();
 
   app.use(express.json());
 
-  app.get("/", (_req, res) => {
-    res.send("Hello world");
-  });
+  app.use("/images/sample", express.static(sampleImagesDir, { maxAge: "1h" }));
 
   app.get("/api/health", (_req, res) => {
     res.json({ status: "ok" });
+  });
+
+  app.get("/api/images", (_req, res) => {
+    res.json({ images: sampleImages });
   });
 
   return app;
