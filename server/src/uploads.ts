@@ -3,9 +3,8 @@ import { and, asc, count, eq, gt } from "drizzle-orm";
 import type { Actor } from "./actor.js";
 import type { Db } from "./db/index.js";
 import { images } from "./db/schema.js";
-import { storageUrl } from "./images.js";
 import { processUpload } from "./imageProcessing.js";
-import type { Storage } from "./storage.js";
+import { storageUrl, type Storage } from "./storage.js";
 
 export const DESCRIPTION_MAX_LENGTH = 200;
 const DEFAULT_ALT = "Cat toe beans";

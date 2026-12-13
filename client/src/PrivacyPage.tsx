@@ -47,10 +47,18 @@ export function PrivacyPage() {
           and the camera details. Every upload is checked by a person before it appears on the site.
         </li>
         <li>
-          <strong>Server logs.</strong> Like almost every website, our hosting provider may briefly log
+          <strong>Server logs.</strong> Like almost every website, our hosting providers may briefly log
           technical details of requests, such as IP addresses, to keep the site running and secure.
         </li>
       </ul>
+
+      <h3>Who handles it</h3>
+      <p>
+        The site runs on <a href="https://fly.io/legal/privacy-policy">Fly.io</a> (the app),{" "}
+        <a href="https://neon.com/privacy-policy">Neon</a> (the database) and{" "}
+        <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a> (images and the domain). They store and
+        process the data above only to provide those services to us.
+      </p>
 
       <h3>How long we keep it</h3>
       <p>

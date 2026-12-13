@@ -1,7 +1,9 @@
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import cookieParser from "cookie-parser";
 import express, { type ErrorRequestHandler, type Request, type Response } from "express";
+import helmet from "helmet";
 import multer from "multer";
 import { cookieSecret, currentActor, isUuid, requireActor } from "./actor.js";
 import { adminToken, requireAdmin } from "./admin.js";
@@ -15,7 +17,7 @@ import {
   setLiked,
 } from "./images.js";
 import { InvalidImageError, MAX_UPLOAD_BYTES } from "./imageProcessing.js";
-import { LocalStorage, uploadsDir, type Storage } from "./storage.js";
+import { createStorage, imagesOrigin, uploadsDir, type Storage } from "./storage.js";
 import {
   approveImage,
   createUpload,
@@ -29,6 +31,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 // Works from both src/ (tsx in dev) and dist/ (compiled): both sit one level
 // below server/.
 const sampleImagesDir = path.resolve(here, "../sample-images");
+// The built React app (client/dist), served by this server in production.
+const clientDist = process.env.CLIENT_DIST ?? path.resolve(here, "../../client/dist");
 
 interface AppOptions {
   secret?: string;
@@ -39,7 +43,8 @@ interface AppOptions {
 
 export function createApp(db: Db, options: AppOptions = {}) {
   const secret = options.secret ?? cookieSecret();
-  const storage = options.storage ?? new LocalStorage();
+  const storage = options.storage ?? createStorage();
+  const isProduction = process.env.NODE_ENV === "production";
   const admin = requireAdmin(options.adminToken === undefined ? adminToken() : options.adminToken);
 
   const upload = multer({
@@ -48,6 +53,35 @@ export function createApp(db: Db, options: AppOptions = {}) {
   }).single("image");
 
   const app = express();
+
+  // Behind Fly's proxy, believe its X-Forwarded-For so req.ip is the
+  // visitor's address (used by the admin lockout), and req.secure works.
+  if (process.env.TRUST_PROXY ?? isProduction) app.set("trust proxy", Number(process.env.TRUST_PROXY ?? 1));
+
+  // Send www.justtoebeans.com (or any other host name) to the one real address.
+  const canonicalHost = process.env.CANONICAL_HOST;
+  if (canonicalHost) {
+    app.use((req, res, next) => {
+      if (req.hostname === canonicalHost || req.path === "/api/health") return next();
+      res.redirect(301, `https://${canonicalHost}${req.originalUrl}`);
+    });
+  }
+
+  const imageSources = ["'self'", "data:", "blob:", ...(imagesOrigin() ? [imagesOrigin()!] : [])];
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: {
+          // Everything comes from this site, except images, which may come
+          // from the R2 image domain; blob: is the upload preview.
+          "img-src": imageSources,
+          "upgrade-insecure-requests": isProduction ? [] : null,
+        },
+      },
+      // HSTS only once we're actually serving over HTTPS.
+      strictTransportSecurity: isProduction,
+    }),
+  );
 
   app.use(express.json({ limit: "16kb" }));
   app.use(cookieParser(secret));
@@ -173,6 +207,18 @@ export function createApp(db: Db, options: AppOptions = {}) {
   });
 
   app.use("/api", (_req, res) => notFound(res));
+
+  // The React app. Every other page (/, /i/<id>, /privacy, /admin) is the
+  // same index.html; the client decides what to show.
+  if (existsSync(path.join(clientDist, "index.html"))) {
+    // File names under assets/ contain a content hash, so they never change.
+    app.use("/assets", express.static(path.join(clientDist, "assets"), { maxAge: "365d", immutable: true }));
+    app.use(express.static(clientDist, { index: false, maxAge: "1h" }));
+    app.get("/{*page}", (_req, res) => {
+      res.set("Cache-Control", "no-cache");
+      res.sendFile(path.join(clientDist, "index.html"));
+    });
+  }
 
   const handleError: ErrorRequestHandler = (err, _req, res, _next) => {
     console.error(err);

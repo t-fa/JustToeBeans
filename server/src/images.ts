@@ -2,6 +2,7 @@ import { and, asc, count, desc, eq, gt, sql, type SQL } from "drizzle-orm";
 import type { Actor } from "./actor.js";
 import type { Db } from "./db/index.js";
 import { comments, images, likes, users } from "./db/schema.js";
+import { storageUrl } from "./storage.js";
 
 /** An approved image as the client sees it. */
 export interface PublicImage {
@@ -26,11 +27,6 @@ export interface ImageDetail extends PublicImage {
 }
 
 export class RateLimitedError extends Error {}
-
-/** Public URL for an object in image storage. Local disk for now. */
-export function storageUrl(key: string): string {
-  return `/images/${key}`;
-}
 
 /** Restricts the likes table to rows belonging to this actor. */
 function likesBy(actor: Actor): SQL {

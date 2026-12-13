@@ -37,6 +37,11 @@ Tables: `images` (uploads, with a `pending` / `approved` / `rejected` review
 status; only approved images are public), `likes` (one per account or per
 anonymous browser), `comments`, `users`, and `visitors` (anonymous browsers).
 
+## Deploying
+
+Production runs on Fly.io with Neon Postgres and Cloudflare R2; merges to
+`main` deploy automatically. First-time setup: [docs/DEPLOY.md](docs/DEPLOY.md).
+
 ## Configuration
 
 | Variable | Where | Purpose |
@@ -44,7 +49,11 @@ anonymous browser), `comments`, `users`, and `visitors` (anonymous browsers).
 | `DATABASE_URL` | production | Postgres connection string. Unset in dev: embedded Postgres is used. |
 | `COOKIE_SECRET` | production (required) | Signs the anonymous visitor cookie that limits likes to one per browser. Any long random string. Unset in dev: a random key per run (visitors reset on restart). |
 | `ADMIN_TOKEN` | both | Password for `/admin` (at least 24 characters). Unset: admin is disabled. In dev, put it in `server/.env`. |
-| `UPLOADS_DIR` | optional | Where uploaded files are stored. Default `server/.data/uploads`. |
+| `UPLOADS_DIR` | development | Where uploaded files are stored when R2 isn't configured. Default `server/.data/uploads`. |
+| `R2_BUCKET`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | production (required) | Cloudflare R2 bucket for uploads. |
+| `IMAGES_BASE_URL` | production | Public address of the R2 bucket, e.g. `https://images.justtoebeans.com`. |
+| `CANONICAL_HOST` | production | Redirect every other host name (e.g. `www.`) here. |
+| `TRUST_PROXY` | optional | Proxy hops to trust for visitor IPs. Default 1 in production (Fly). |
 | `PORT` | production | Port to listen on; set by most hosts. |
 | `API_PORT` | development | API port, default 3000. |
 
