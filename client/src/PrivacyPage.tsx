@@ -28,7 +28,7 @@ export function PrivacyPage() {
       <h3>What we store</h3>
       <ul>
         <li>
-          <strong>A visitor cookie.</strong> The first time you like an image or post a comment, your browser
+          <strong>A visitor cookie.</strong> The first time you like, comment or upload, your browser
           gets a cookie called <code>jtb_visitor</code> holding a random ID. It lets us count one like per
           browser and limit comment spam. It contains nothing about you, isn't used to track you anywhere else,
           and expires after a year. Just looking at the site sets no cookies. Because it's needed for the
@@ -42,6 +42,11 @@ export function PrivacyPage() {
           your random ID, so we can enforce rate limits and remove spam.
         </li>
         <li>
+          <strong>Photos you upload,</strong> and the description you give them. Before storing a photo we
+          re-encode it, which removes all of its hidden metadata, including the location where it was taken
+          and the camera details. Every upload is checked by a person before it appears on the site.
+        </li>
+        <li>
           <strong>Server logs.</strong> Like almost every website, our hosting provider may briefly log
           technical details of requests, such as IP addresses, to keep the site running and secure.
         </li>
@@ -49,9 +54,11 @@ export function PrivacyPage() {
 
       <h3>How long we keep it</h3>
       <p>
-        Likes and comments stay until you ask us to remove them or we remove them for breaking the rules. The
+        Likes, comments and approved photos stay until you ask us to remove them or we remove them for breaking
+        the rules. Photos we don't approve are deleted straight away; we keep only a note that something was
+        rejected and why. The
         cookie expires after a year; you can delete it any time in your browser settings, after which your past
-        likes and comments can no longer be linked to your browser.
+        likes, comments and uploads can no longer be linked to your browser.
       </p>
 
       <h3>Your rights</h3>

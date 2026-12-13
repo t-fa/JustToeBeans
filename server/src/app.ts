@@ -2,7 +2,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import cookieParser from "cookie-parser";
 import express, { type ErrorRequestHandler, type Request, type Response } from "express";
+import multer from "multer";
 import { cookieSecret, currentActor, isUuid, requireActor } from "./actor.js";
+import { adminToken, requireAdmin } from "./admin.js";
 import type { Db } from "./db/index.js";
 import {
   addComment,
@@ -12,19 +14,47 @@ import {
   RateLimitedError,
   setLiked,
 } from "./images.js";
+import { InvalidImageError, MAX_UPLOAD_BYTES } from "./imageProcessing.js";
+import { LocalStorage, uploadsDir, type Storage } from "./storage.js";
+import {
+  approveImage,
+  createUpload,
+  DESCRIPTION_MAX_LENGTH,
+  listPending,
+  rejectImage,
+  UploadRateLimitedError,
+} from "./uploads.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // Works from both src/ (tsx in dev) and dist/ (compiled): both sit one level
 // below server/.
 const sampleImagesDir = path.resolve(here, "../sample-images");
 
-export function createApp(db: Db, secret = cookieSecret()) {
+interface AppOptions {
+  secret?: string;
+  storage?: Storage;
+  /** null disables the admin endpoints. */
+  adminToken?: string | null;
+}
+
+export function createApp(db: Db, options: AppOptions = {}) {
+  const secret = options.secret ?? cookieSecret();
+  const storage = options.storage ?? new LocalStorage();
+  const admin = requireAdmin(options.adminToken === undefined ? adminToken() : options.adminToken);
+
+  const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: MAX_UPLOAD_BYTES, files: 1, fields: 5, fieldSize: 4096 },
+  }).single("image");
+
   const app = express();
 
   app.use(express.json({ limit: "16kb" }));
   app.use(cookieParser(secret));
 
   app.use("/images/sample", express.static(sampleImagesDir, { maxAge: "1h" }));
+  // Uploaded files have random, never-reused names, so they can be cached forever.
+  app.use("/images/uploads", express.static(uploadsDir, { maxAge: "365d", immutable: true }));
 
   app.get("/api/health", (_req, res) => {
     res.json({ status: "ok" });
@@ -78,6 +108,68 @@ export function createApp(db: Db, secret = cookieSecret()) {
       }
       throw err;
     }
+  });
+
+  app.post("/api/uploads", async (req, res) => {
+    try {
+      await new Promise<void>((resolve, reject) => upload(req, res, (err) => (err ? reject(err) : resolve())));
+    } catch (err) {
+      if (err instanceof multer.MulterError) {
+        const message =
+          err.code === "LIMIT_FILE_SIZE"
+            ? `That file is too big. The limit is ${MAX_UPLOAD_BYTES / 1024 / 1024} MB.`
+            : "Please upload one photo at a time.";
+        return res.status(err.code === "LIMIT_FILE_SIZE" ? 413 : 400).json({ error: message });
+      }
+      throw err;
+    }
+
+    if (!req.file) return badRequest(res, "Please choose a photo to upload.");
+    const raw: unknown = req.body?.description;
+    const description = typeof raw === "string" ? raw.trim() : "";
+    if (description.length > DESCRIPTION_MAX_LENGTH) {
+      return badRequest(res, `Descriptions are limited to ${DESCRIPTION_MAX_LENGTH} characters.`);
+    }
+
+    const actor = await requireActor(db, req, res);
+    try {
+      const { id } = await createUpload(db, storage, actor, req.file.buffer, description);
+      res.status(201).json({ id, status: "pending" });
+    } catch (err) {
+      if (err instanceof InvalidImageError) return res.status(422).json({ error: err.message });
+      if (err instanceof UploadRateLimitedError) {
+        return res.status(429).json({ error: "You've uploaded a lot this hour. Please try again later." });
+      }
+      throw err;
+    }
+  });
+
+  // ---- Review queue (admin only) ----
+
+  app.use("/api/admin", admin);
+
+  app.get("/api/admin/check", (_req, res) => {
+    res.status(204).end();
+  });
+
+  app.get("/api/admin/pending", async (_req, res) => {
+    res.json({ images: await listPending(db) });
+  });
+
+  app.post("/api/admin/images/:id/approve", async (req, res) => {
+    const id = imageId(req, res);
+    if (!id) return;
+    if (!(await approveImage(db, id))) return notFound(res);
+    res.status(204).end();
+  });
+
+  app.post("/api/admin/images/:id/reject", async (req, res) => {
+    const id = imageId(req, res);
+    if (!id) return;
+    const raw: unknown = req.body?.reason;
+    const reason = typeof raw === "string" && raw.trim() ? raw.trim().slice(0, 500) : null;
+    if (!(await rejectImage(db, storage, id, reason))) return notFound(res);
+    res.status(204).end();
   });
 
   app.use("/api", (_req, res) => notFound(res));
