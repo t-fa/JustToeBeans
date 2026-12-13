@@ -27,6 +27,7 @@ export function ImageTile({ image, onOpen, onLike }: Props) {
       <button
         type="button"
         className="tile-button"
+        data-image-id={image.id}
         onClick={handleTap}
         aria-label={`Open ${image.alt}. Double-tap to like.`}
       >

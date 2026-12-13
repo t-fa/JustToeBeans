@@ -101,6 +101,19 @@ function ViewerContent({ image, onLikeChange, onCommented }: ContentProps) {
     }
     seenCount.current = commentCount;
   }, [commentCount]);
+
+  // Keyboard shortcut: L likes or unlikes (except while typing a comment).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() !== "l" || e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("input, textarea, [contenteditable]")) return;
+      e.preventDefault();
+      onLikeChange(image, !image.likedByMe);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [image, onLikeChange]);
   // Double-tapping the big image likes it too; a single tap does nothing here.
   const handleImageTap = useTapGestures(
     () => {},
@@ -123,6 +136,8 @@ function ViewerContent({ image, onLikeChange, onCommented }: ContentProps) {
             type="button"
             className={`like-button${image.likedByMe ? " liked" : ""}`}
             aria-pressed={image.likedByMe}
+            aria-keyshortcuts="L"
+            title={image.likedByMe ? "Unlike (L)" : "Like (L)"}
             onClick={() => onLikeChange(image, !image.likedByMe)}
           >
             <span aria-hidden="true">{image.likedByMe ? "♥" : "♡"}</span> {image.likedByMe ? "Liked" : "Like"}

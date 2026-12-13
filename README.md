@@ -53,6 +53,15 @@ anonymous browser), `comments`, `users`, and `visitors` (anonymous browsers).
 - **Comments:** shown immediately, up to 1,000 characters, at most 5 per
   minute per visitor. Admins can hide them (`comments.hidden`).
 
+- **Privacy:** `/privacy` explains what is stored. Set the contact address in
+  `client/src/site.ts` before launch, and update the page whenever the site
+  starts storing something new (uploads, accounts, analytics). Adding cookie-based
+  analytics or ads would also need a consent banner.
+- **Accessibility:** text and controls meet WCAG AA contrast (use
+  `--accent-strong` for text, `--accent` only for decoration). In the image
+  view, `L` likes/unlikes; like changes are announced to screen readers; focus
+  returns to the tile when the view closes.
+
 ## Project layout
 
 ```
