@@ -8,13 +8,15 @@
     "client"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=24"
   },
   "scripts": {
     "dev": "concurrently -n server,client -c blue,magenta \"npm run dev -w server\" \"npm run dev -w client\"",
     "build": "npm run build --workspaces",
     "start": "npm run start -w server",
-    "typecheck": "npm run typecheck --workspaces"
+    "typecheck": "npm run typecheck --workspaces",
+    "db:seed": "npm run db:seed -w server",
+    "db:generate": "npm run db:generate -w server"
   },
   "devDependencies": {
     "concurrently": "^10.1.0"
