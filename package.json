@@ -1,0 +1,24 @@
+{
+  "name": "just-toe-beans",
+  "version": "0.1.0",
+  "private": true,
+  "description": "An image board strictly for cat toe beans.",
+  "workspaces": [
+    "server",
+    "client"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "concurrently -n server,client -c blue,magenta \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build --workspaces",
+    "start": "npm run start -w server",
+    "typecheck": "npm run typecheck --workspaces",
+    "db:seed": "npm run db:seed -w server",
+    "db:generate": "npm run db:generate -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
+  }
+}
