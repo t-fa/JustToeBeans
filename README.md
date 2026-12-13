@@ -36,19 +36,39 @@ Tables: `images` (uploads, with a `pending` / `approved` / `rejected` review
 status; only approved images are public), `likes` (one per account or per
 anonymous browser), `comments`, `users`, and `visitors` (anonymous browsers).
 
+## Configuration
+
+| Variable | Where | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | production | Postgres connection string. Unset in dev: embedded Postgres is used. |
+| `COOKIE_SECRET` | production (required) | Signs the anonymous visitor cookie that limits likes to one per browser. Any long random string. Unset in dev: a random key per run (visitors reset on restart). |
+| `PORT` | production | Port to listen on; set by most hosts. |
+| `API_PORT` | development | API port, default 3000. |
+
+## How it works
+
+- **Likes:** double-tap/double-click a tile to like it; single tap opens the
+  image at `/i/<id>`, where the heart button likes and unlikes. Anonymous
+  browsers get a signed visitor cookie the first time they like or comment.
+- **Comments:** shown immediately, up to 1,000 characters, at most 5 per
+  minute per visitor. Admins can hide them (`comments.hidden`).
+
 ## Project layout
 
 ```
 server/              Express + TypeScript API
   src/app.ts         app setup and routes
   src/index.ts       entry point (API_PORT in dev, PORT in production)
-  src/images.ts      image queries
+  src/actor.ts       anonymous visitor cookie
+  src/images.ts      image, like and comment queries
   src/db/schema.ts   database tables
   src/db/index.ts    database connection and migrations
   src/db/seed.ts     development seed data
   drizzle/           SQL migrations
   sample-images/     placeholder images until uploads exist
 client/              React + Vite frontend
-  src/App.tsx        front page (fetches /api/images)
-  src/ImageGrid.tsx  responsive image grid
+  src/App.tsx        front page; shared like/comment state
+  src/ImageGrid.tsx  responsive image grid (ImageTile: tap / double-tap)
+  src/ImageView.tsx  image overlay with likes and comments
+  src/api.ts         API calls
 ```
