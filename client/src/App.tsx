@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import * as api from "./api";
 import { ImageGrid } from "./ImageGrid";
 import { ImageView } from "./ImageView";
+import { PrivacyPage } from "./PrivacyPage";
+import { useAnnouncer } from "./useAnnouncer";
 import type { BeanImage } from "./types";
 import { useImageRoute } from "./useImageRoute";
 
@@ -18,9 +20,60 @@ type LoadState =
 type Patches = Record<string, Partial<BeanImage>>;
 
 export function App() {
+  // The privacy notice is the only other page; it needs none of the grid state.
+  if (window.location.pathname === "/privacy") {
+    return (
+      <>
+        <SiteHeader />
+        <main>
+          <PrivacyPage />
+        </main>
+        <SiteFooter />
+      </>
+    );
+  }
+  return <Board />;
+}
+
+function SiteHeader({ inert }: { inert?: boolean }) {
+  return (
+    <header className="site-header" inert={inert}>
+      <h1>
+        <a href="/">Just Toe Beans</a>
+      </h1>
+      <p className="tagline">Strictly cat toe beans. Nothing else.</p>
+    </header>
+  );
+}
+
+function SiteFooter({ inert }: { inert?: boolean }) {
+  return (
+    <footer className="site-footer" inert={inert}>
+      <a href="/privacy">Privacy</a>
+      <span aria-hidden="true">·</span>
+      <span>No ads, no tracking.</span>
+    </footer>
+  );
+}
+
+function Board() {
   const [state, setState] = useState<LoadState>({ status: "loading" });
   const [patches, setPatches] = useState<Patches>({});
   const { openId, open, close } = useImageRoute();
+  const { announce, liveRegion } = useAnnouncer();
+
+  // When the viewer closes, put keyboard focus back on the tile that opened
+  // it, instead of dropping it at the top of the page.
+  const lastOpenId = useRef(openId);
+  useEffect(() => {
+    if (openId) {
+      lastOpenId.current = openId;
+    } else if (lastOpenId.current) {
+      const id = lastOpenId.current;
+      lastOpenId.current = null;
+      document.querySelector<HTMLElement>(`[data-image-id="${CSS.escape(id)}"]`)?.focus();
+    }
+  }, [openId]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -42,13 +95,18 @@ export function App() {
   const changeLike = useCallback(
     (image: BeanImage, liked: boolean) => {
       if (image.likedByMe === liked) return;
-      patch(image.id, { likedByMe: liked, likes: image.likes + (liked ? 1 : -1) });
+      const likes = image.likes + (liked ? 1 : -1);
+      patch(image.id, { likedByMe: liked, likes });
+      announce(`${liked ? "Liked" : "Unliked"}. ${likes} ${likes === 1 ? "like" : "likes"}.`);
       api.setLiked(image.id, liked).then(
         (server) => patch(image.id, server),
-        () => patch(image.id, { likedByMe: image.likedByMe, likes: image.likes }),
+        () => {
+          patch(image.id, { likedByMe: image.likedByMe, likes: image.likes });
+          announce("Couldn't save your like. Please try again.");
+        },
       );
     },
-    [patch],
+    [patch, announce],
   );
 
   const images = state.status === "ready" ? state.images.map((i) => ({ ...i, ...patches[i.id] })) : [];
@@ -63,10 +121,7 @@ export function App() {
   return (
     <>
       {/* While an image is open, the page behind it can't be focused or read out. */}
-      <header className="site-header" inert={openId !== null}>
-        <h1>Just Toe Beans</h1>
-        <p className="tagline">Strictly cat toe beans. Nothing else.</p>
-      </header>
+      <SiteHeader inert={openId !== null} />
       <main inert={openId !== null}>
         {state.status === "loading" && <p className="status">Loading beans…</p>}
         {state.status === "error" && <p className="status error">Couldn't load images: {state.message}</p>}
@@ -77,6 +132,7 @@ export function App() {
             <ImageGrid images={images} onOpen={open} onLike={likeById} />
           ))}
       </main>
+      <SiteFooter inert={openId !== null} />
 
       {openId && (
         <ImageView
@@ -85,9 +141,13 @@ export function App() {
           patch={patches[openId]}
           onClose={close}
           onLikeChange={changeLike}
-          onCommented={(image) => patch(image.id, { commentCount: image.commentCount + 1 })}
+          onCommented={(image) => {
+            patch(image.id, { commentCount: image.commentCount + 1 });
+            announce("Comment posted.");
+          }}
         />
       )}
+      {liveRegion}
     </>
   );
 }
